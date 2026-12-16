@@ -447,23 +447,46 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .brands { padding-top: 0; }
 
+.brands__group { margin-top: 28px; }
+.brands__subtitle { font-size: 20px; font-weight: 700; }
+
 .brands__row {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  margin-top: 24px;
-}
-.brands__row li {
-  display: grid;
-  place-items: center;
-  height: 64px;
-  border: 1px dashed var(--muted);
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-size: 13px;
+  margin-top: 14px;
 }
 
-.brands__note { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+/* Плитка фіксованої висоти: текст або логотип (img) усередині не змінюють її розмір */
+.brand {
+  --brand-h: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--brand-h);
+  padding: 8px 12px;
+  background: var(--white);
+  border: 1px solid var(--beige);
+  border-radius: var(--radius);
+  overflow: hidden;
+  text-align: center;
+}
+.brand__name {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.2;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.brand__logo {
+  display: block;
+  max-width: 100%;
+  max-height: calc(var(--brand-h) - 24px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
 
 /* ---------- Контакти ---------- */
 
@@ -704,8 +727,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .salon__grid { gap: 12px; margin-top: 20px; }
   .photo-note { left: 8px; bottom: 8px; font-size: 12px; padding: 3px 7px; }
 
-  .brands__row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
-  .brands__row li { height: 48px; }
+  .brands__group { margin-top: 20px; }
+  .brands__subtitle { font-size: 17px; }
+  .brands__row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .brand { --brand-h: 60px; padding: 6px 10px; }
+  .brand__name { font-size: 15px; }
 
   .contacts__actions .btn { flex: 1 1 100%; }
   .contacts__map, .contacts__map iframe { min-height: 300px; }
