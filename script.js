@@ -1,6 +1,6 @@
 /* ============================================================
    КОНТАКТИ САЛОНУ: змінюйте лише тут.
-   (У index.html є запасні значення на випадок, якщо JS не завантажиться.)
+   (На сторінках .html є запасні значення на випадок, якщо JS не завантажиться.)
    ============================================================ */
 const SITE = {
   phone: '+380969990919',          // для дзвінка і Viber, у міжнародному форматі
@@ -68,14 +68,51 @@ const SITE = {
     nav.classList.toggle('is-open', open);
   }
 
-  burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
-  nav.addEventListener('click', (e) => { if (e.target.closest('a, button')) setMenu(false); });
+  /* Список категорій під «Каталог» */
+  const subToggle = nav.querySelector('.nav__toggle');
+  const subOpen = () => subToggle.getAttribute('aria-expanded') === 'true';
+  function setSub(open) { subToggle.setAttribute('aria-expanded', String(open)); }
+
+  subToggle.addEventListener('click', () => setSub(!subOpen()));
+
+  burger.addEventListener('click', () => {
+    const open = burger.getAttribute('aria-expanded') !== 'true';
+    setMenu(open);
+    setSub(open); // на телефоні категорії видно одразу
+  });
+  nav.addEventListener('click', (e) => {
+    if (e.target.closest('.nav__toggle')) return;
+    if (e.target.closest('a, button')) { setMenu(false); setSub(false); }
+  });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); burger.focus(); }
+    if (e.key !== 'Escape') return;
+    if (nav.classList.contains('is-open')) { setMenu(false); setSub(false); burger.focus(); }
+    else if (subOpen()) { setSub(false); subToggle.focus(); }
   });
   document.addEventListener('click', (e) => {
-    if (nav.classList.contains('is-open') && !e.target.closest('.header')) setMenu(false);
+    if (nav.classList.contains('is-open')) {
+      if (!e.target.closest('.header')) { setMenu(false); setSub(false); }
+    } else if (subOpen() && !e.target.closest('.nav__item')) setSub(false);
   });
+
+  /* ---------- Кнопки-фільтри над товарами ---------- */
+  const filters = document.querySelectorAll('[data-filter]');
+  const products = document.querySelectorAll('.product[data-kind]');
+  const groups = document.querySelectorAll('.shop__group');
+  const shopStatus = document.getElementById('shop-status');
+
+  filters.forEach((btn) => btn.addEventListener('click', () => {
+    const kind = btn.dataset.filter; // порожній: показати всі
+    let shown = 0;
+    products.forEach((card) => {
+      card.hidden = kind !== '' && card.dataset.kind !== kind;
+      if (!card.hidden) shown += 1;
+    });
+    // Група без жодної видимої картки ховається разом із назвою
+    groups.forEach((g) => { g.hidden = !g.querySelector('.product:not([hidden])'); });
+    filters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    if (shopStatus) shopStatus.textContent = 'Показано товарів: ' + shown;
+  }));
 
   /* ---------- Віконце «Дізнатися ціну» ---------- */
   const dialog = document.getElementById('price-dialog');
@@ -83,14 +120,26 @@ const SITE = {
   const category = document.getElementById('price-category');
   const details = document.getElementById('price-details');
   const hint = document.getElementById('price-hint');
+  const productLine = document.getElementById('price-product');
+  let product = ''; // назва товару з картки
+
+  function setProduct(name) {
+    product = name || '';
+    if (!productLine) return;
+    productLine.textContent = product ? 'Товар: ' + product : '';
+    productLine.hidden = !product;
+  }
 
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-price]');
     if (!trigger) return;
     e.preventDefault();
-    // З картки: її категорія. Із загальної кнопки: «Оберіть товар».
-    if (trigger.dataset.price) category.value = trigger.dataset.price;
+    // З картки: її категорія. На сторінці категорії: категорія сторінки (data-category у body).
+    // Деінде: «Оберіть товар».
+    const preset = trigger.dataset.price || document.body.dataset.category;
+    if (preset) category.value = preset;
     else category.selectedIndex = 0;
+    setProduct(trigger.dataset.product);
     hint.textContent = '';
     if (typeof dialog.showModal === 'function') {
       dialog.showModal();
@@ -99,6 +148,9 @@ const SITE = {
       window.location.href = tel; // дуже старий браузер: просто дзвінок
     }
   });
+
+  // Обрали іншу категорію: назва товару з картки вже не підходить
+  category.addEventListener('change', () => setProduct(''));
 
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
 
@@ -117,7 +169,7 @@ const SITE = {
   });
 
   function buildMessage() {
-    let text = 'Добрий день! Цікавить ціна: ' + category.value + '.';
+    let text = 'Добрий день! Цікавить ціна: ' + category.value + (product ? ', ' + product : '') + '.';
     const extra = details.value.trim();
     if (extra) text += ' Розмір або побажання: ' + extra;
     return text;
