@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" href="assets/logo-mark.png">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-cyrillic.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/golos-text-cyrillic.woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body data-category="вхідні двері">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -24,7 +24,7 @@
 
   <a class="skip-link" href="#main">Перейти до змісту</a>
 
-  <div class="demo-strip" role="note">Макет сайту. Фото тимчасові, замінимо на ваші</div>
+  <div class="demo-strip" role="note">Макет сайту. Каталог ще наповнюється</div>
 
   <header class="header" id="top">
     <div class="container header__inner">
@@ -89,87 +89,52 @@
       </div>
     </div>
 
-    <!-- Товари. Нова картка: скопіюйте один <li class="product">. data-kind потрібен для кнопок-фільтрів -->
+    <!-- КАТАЛОГ: початок -->
     <section class="section shop" aria-labelledby="shop-title">
       <div class="container">
-        <h2 class="sr-only" id="shop-title">Моделі вхідних дверей</h2>
-        <div class="shop__bar">
-          <div class="filters" role="group" aria-label="Що показати">
-            <button class="filter" type="button" data-filter="" aria-pressed="true">Усі</button>
-            <button class="filter" type="button" data-filter="kvartyra" aria-pressed="false">Для квартири</button>
-            <button class="filter" type="button" data-filter="budynok" aria-pressed="false">Для будинку</button>
-          </div>
-          <p class="shop__note">Приклади моделей наших виробників. Наявність і ціну уточнимо у Viber або телефоном.</p>
-        </div>
-        <p class="sr-only" id="shop-status" role="status"></p>
-        <ul class="shop__grid">
-          <li class="product" data-kind="kvartyra">
-            <div class="product__frame"><img src="assets/model-bulat-ultra-535.webp" width="366" height="760" alt="Темно-сірі вхідні двері з двома вертикальними чорними смугами"></div>
-            <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">Булат</span> Ультра (квадро) Kale, модель 535</h3>
-              <ul class="product__facts"><li>Для квартири</li><li>Під бетон</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="Булат Ультра (квадро) Kale, модель 535" aria-label="Дізнатися ціну: Булат Ультра (квадро) Kale, модель 535">Дізнатися ціну</button>
-            </div>
+        <h2 class="sr-only" id="shop-title">Виробники</h2>
+        <p class="shop__note">Оберіть виробника, щоб подивитися моделі. Наявність і ціну уточнимо у Viber або телефоном.</p>
+        <ul class="makers">
+          <li>
+            <a class="maker" href="bulat.html">
+              <span class="product__frame"><img src="assets/models/bulat/705.webp" width="344" height="760" alt="Темно-сірі вхідні двері з вузьким вертикальним склом"></span>
+              <span class="maker__body">
+                <span class="maker__name">Булат</span>
+                <span class="maker__note">42 моделі</span>
+              </span>
+            </a>
           </li>
-          <li class="product" data-kind="budynok">
-            <div class="product__frame"><img src="assets/vhidni-polutorni.webp" width="797" height="1129" alt="Полуторні вхідні двері під темне дерево з вузькою скляною вставкою"></div>
-            <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">Bastion</span> Еталон</h3>
-              <ul class="product__facts"><li>Для будинку</li><li>Полуторні, зі склом</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="Bastion Еталон" aria-label="Дізнатися ціну: Bastion Еталон">Дізнатися ціну</button>
-            </div>
+          <li>
+            <button class="maker maker--ask" type="button" data-price="вхідні двері" data-brand="Bastion">
+              <span class="product__frame"><img src="assets/vhidni-polutorni.webp" width="797" height="1129" alt="Полуторні вхідні двері під темне дерево з вузькою скляною вставкою"></span>
+              <span class="maker__body">
+                <span class="maker__name">Bastion</span>
+                <span class="maker__note">Запитати моделі</span>
+              </span>
+            </button>
           </li>
-          <li class="product" data-kind="kvartyra">
-            <div class="product__frame"><img src="assets/model-abwehr-palermo.webp" width="253" height="500" alt="Вхідні двері бронзового кольору з горизонтальними лініями"></div>
-            <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">ABWEHR</span> Palermo, комплектація Nova</h3>
-              <ul class="product__facts"><li>Для квартири</li><li>Колір бронза</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="ABWEHR Palermo, комплектація Nova" aria-label="Дізнатися ціну: ABWEHR Palermo, комплектація Nova">Дізнатися ціну</button>
-            </div>
+          <li>
+            <button class="maker maker--ask" type="button" data-price="вхідні двері" data-brand="ABWEHR">
+              <span class="product__frame"><img src="assets/model-abwehr-palermo.webp" width="253" height="500" alt="Вхідні двері бронзового кольору з горизонтальними лініями"></span>
+              <span class="maker__body">
+                <span class="maker__name">ABWEHR</span>
+                <span class="maker__note">Запитати моделі</span>
+              </span>
+            </button>
           </li>
-          <li class="product" data-kind="budynok">
-            <div class="product__frame"><img src="assets/model-magda-926-1.webp" width="384" height="760" alt="Сірі вхідні двері з дерев&#x27;яним малюнком, вузьким склом і довгою ручкою"></div>
-            <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">MAGDA</span> Модель №926.1</h3>
-              <ul class="product__facts"><li>Для будинку</li><li>Зі склом</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="MAGDA Модель №926.1" aria-label="Дізнатися ціну: MAGDA Модель №926.1">Дізнатися ціну</button>
-            </div>
-          </li>
-          <li class="product" data-kind="budynok">
-            <div class="product__frame"><img src="assets/model-bulat-kotedzh-705.webp" width="343" height="760" loading="lazy" alt="Темно-сірі вхідні двері з вузькою вертикальною скляною вставкою"></div>
-            <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">Булат</span> Котедж, модель 705/431</h3>
-              <ul class="product__facts"><li>Для будинку</li><li>Зі склом</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="Булат Котедж, модель 705/431" aria-label="Дізнатися ціну: Булат Котедж, модель 705/431">Дізнатися ціну</button>
-            </div>
-          </li>
-          <li class="product" data-kind="kvartyra">
-            <div class="product__frame"><img src="assets/vhidni-kvartyra.webp" width="530" height="1132" loading="lazy" alt="Глухі вхідні двері під світле дерево з чорною ручкою і вічком"></div>
-            <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">Bastion</span> Кордон</h3>
-              <ul class="product__facts"><li>Для квартири</li><li>Під дерево</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="Bastion Кордон" aria-label="Дізнатися ціну: Bastion Кордон">Дізнатися ціну</button>
-            </div>
-          </li>
-          <li class="product" data-kind="budynok">
-            <div class="product__frame"><img src="assets/model-abwehr-supreme.webp" width="264" height="500" loading="lazy" alt="Вхідні двері під тепле коричневе дерево з прямокутним малюнком"></div>
-            <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">ABWEHR</span> Supreme, комплектація Termix</h3>
-              <ul class="product__facts"><li>Для будинку</li><li>Під дерево</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="ABWEHR Supreme, комплектація Termix" aria-label="Дізнатися ціну: ABWEHR Supreme, комплектація Termix">Дізнатися ціну</button>
-            </div>
-          </li>
-          <li class="product" data-kind="kvartyra">
-            <div class="product__frame"><img src="assets/model-magda-537-1.webp" width="341" height="760" loading="lazy" alt="Синьо-сірі вхідні двері з вертикальною чорною смугою"></div>
-            <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">MAGDA</span> Модель №537.1</h3>
-              <ul class="product__facts"><li>Для квартири</li><li>З чорною смугою</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="MAGDA Модель №537.1" aria-label="Дізнатися ціну: MAGDA Модель №537.1">Дізнатися ціну</button>
-            </div>
+          <li>
+            <button class="maker maker--ask" type="button" data-price="вхідні двері" data-brand="MAGDA">
+              <span class="product__frame"><img src="assets/model-magda-926-1.webp" width="384" height="760" alt="Сірі вхідні двері з дерев&#x27;яним малюнком, вузьким склом і довгою ручкою"></span>
+              <span class="maker__body">
+                <span class="maker__name">MAGDA</span>
+                <span class="maker__note">Запитати моделі</span>
+              </span>
+            </button>
           </li>
         </ul>
       </div>
     </section>
+    <!-- КАТАЛОГ: кінець -->
 
     <section class="section strip" aria-labelledby="strip-title">
       <div class="container">
@@ -200,18 +165,6 @@
           <p class="done__caption">Темні вхідні двері з рифленими вставками</p>
           <button class="btn btn--outline done__btn" type="button" data-price="вхідні двері" data-product="схожі на двері з ваших робіт">Хочу схожі</button>
         </div>
-      </div>
-    </section>
-
-    <section class="section brands" aria-labelledby="brands-title">
-      <div class="container">
-        <h2 class="section__title" id="brands-title">Виробники</h2>
-        <ul class="brands__row">
-          <li class="brand"><span class="brand__name">Булат</span></li>
-          <li class="brand"><span class="brand__name">Bastion</span></li>
-          <li class="brand"><span class="brand__name">ABWEHR</span></li>
-          <li class="brand"><span class="brand__name">MAGDA</span></li>
-        </ul>
       </div>
     </section>
 
@@ -345,6 +298,6 @@
     </div>
   </dialog>
 
-  <script src="script.js?v=7" defer></script>
+  <script src="script.js?v=10" defer></script>
 </body>
 </html>

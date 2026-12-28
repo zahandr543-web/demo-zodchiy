@@ -95,24 +95,103 @@ const SITE = {
     } else if (subOpen() && !e.target.closest('.nav__item')) setSub(false);
   });
 
-  /* ---------- Кнопки-фільтри над товарами ---------- */
+  /* ---------- Фільтри над товарами, «Показати ще» ---------- */
   const filters = document.querySelectorAll('[data-filter]');
-  const products = document.querySelectorAll('.product[data-kind]');
+  const products = document.querySelectorAll('.shop .product');
   const groups = document.querySelectorAll('.shop__group');
   const shopStatus = document.getElementById('shop-status');
+  const series = document.getElementById('series'); // список серій або колекцій, є лише на сторінці виробника
+  const seriesItems = series ? [...series.children].slice(1) : [];
+  const more = document.getElementById('more');     // кнопка «Показати ще», є лише там, де карток багато
+  const first = more ? Number(more.dataset.first) : Infinity;
+  const shopJson = document.getElementById('shop-data'); // виконання моделей, записує data/build.py
+  const shop = shopJson ? JSON.parse(shopJson.textContent) : null;
+  const index = new Map([...products].map((card, i) => [card, i])); // картка: її номер у shop.cards
+  const byNumber = shop && shop.order ? shop.order.map((i) => products[i]) : [...products];
+  const shown = new Map(); // картка: яке виконання на ній зараз
+  let order = [...products]; // порядок на сторінці. Без фільтра колекції йдуть упереміш, із фільтром за номером
+  let kind = '';     // порожній: показати всі
+  let limit = first; // скільки карток видно зараз
 
-  filters.forEach((btn) => btn.addEventListener('click', () => {
-    const kind = btn.dataset.filter; // порожній: показати всі
-    let shown = 0;
-    products.forEach((card) => {
-      card.hidden = kind !== '' && card.dataset.kind !== kind;
-      if (!card.hidden) shown += 1;
+  const variantsOf = (card) => (shop ? shop.cards[index.get(card)] : [{ kind: card.dataset.kind, series: [] }]);
+
+  function picture(photo, lazy) {
+    if (!photo) {
+      const stub = document.createElement('span');
+      stub.className = 'product__nophoto';
+      stub.textContent = 'Фото додамо';
+      return stub;
+    }
+    const img = document.createElement('img');
+    if (lazy) img.loading = 'lazy';
+    [img.src, img.width, img.height, img.alt] = photo;
+    return img;
+  }
+
+  // Картка показує те виконання, яке підходить під фільтр
+  function showVariant(card, variant) {
+    if ((shown.get(card) || 0) === variant) return;
+    shown.set(card, variant);
+    const v = variantsOf(card)[variant];
+    const zoom = card.querySelector('[data-model]');
+    const ask = card.querySelector('[data-price]');
+    zoom.replaceChildren(picture(v.photo, true));
+    zoom.setAttribute('aria-label', 'Детальніше: ' + v.name);
+    ask.dataset.product = v.name;
+    ask.setAttribute('aria-label', 'Дізнатися ціну: ' + v.name);
+  }
+
+  function showProducts() {
+    const picked = series ? series.value : '';
+    if (shop && shop.order) {
+      const next = kind === '' && picked === '' ? [...products] : byNumber;
+      if (next.some((card, i) => card !== order[i])) {
+        order = next;
+        order[0].parentElement.append(...order);
+      }
+    }
+    let found = 0;
+    order.forEach((card) => {
+      const variant = variantsOf(card).findIndex((v) => (kind === '' || v.kind === kind)
+        && (picked === '' || v.series.includes(picked)));
+      const fits = variant !== -1;
+      if (fits) found += 1;
+      if (fits && shop) showVariant(card, variant);
+      card.hidden = !fits || found > limit;
     });
     // Група без жодної видимої картки ховається разом із назвою
     groups.forEach((g) => { g.hidden = !g.querySelector('.product:not([hidden])'); });
+    if (more) more.hidden = found <= limit;
+    if (shopStatus) shopStatus.textContent = found > limit ? 'Показано ' + limit + ' з ' + found : 'Показано: ' + found;
+  }
+
+  filters.forEach((btn) => btn.addEventListener('click', () => {
+    kind = btn.dataset.filter;
+    limit = first;
     filters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-    if (shopStatus) shopStatus.textContent = 'Показано товарів: ' + shown;
+    if (series) {
+      // У списку лишається тільки те, що є в обраному виді
+      const was = series.value;
+      const fit = seriesItems.filter((el) => kind === '' || el.dataset.kind.split('|').includes(kind));
+      series.replaceChildren(series.options[0], ...fit);
+      series.value = [...series.options].some((o) => o.value === was) ? was : '';
+    }
+    showProducts();
   }));
+
+  if (series) series.addEventListener('change', () => { limit = first; showProducts(); });
+
+  if (more) {
+    more.addEventListener('click', () => {
+      const next = order.filter((card) => !card.hidden).length;
+      limit += first;
+      showProducts();
+      // Переводимо фокус на першу нову картку, щоб із клавіатури не починати спочатку
+      const card = order.filter((c) => !c.hidden)[next];
+      if (card) card.querySelector('button').focus({ preventScroll: true });
+    });
+    showProducts();
+  }
 
   /* ---------- Віконце «Дізнатися ціну» ---------- */
   const dialog = document.getElementById('price-dialog');
@@ -121,14 +200,40 @@ const SITE = {
   const details = document.getElementById('price-details');
   const hint = document.getElementById('price-hint');
   const productLine = document.getElementById('price-product');
+  const priceTitle = document.getElementById('dialog-title');
+  const intro = dialog.querySelector('.dialog__intro');
+  const introText = intro.textContent;
+  const modelDialog = document.getElementById('model-dialog'); // є лише на сторінці виробника
   let product = ''; // назва товару з картки
+  let brand = '';   // виробник із плитки «Запитати моделі»
+  const sizeExample = details.placeholder;
 
-  function setProduct(name) {
-    product = name || '';
-    if (!productLine) return;
-    productLine.textContent = product ? 'Товар: ' + product : '';
-    productLine.hidden = !product;
+  function setExample() {
+    details.placeholder = category.value === 'міжкімнатні двері' ? 'Наприклад, 80x200' : sizeExample;
   }
+  category.addEventListener('change', setExample);
+
+  // Товар або виробник уже відомий: питати «Що цікавить» не треба
+  function setSubject(newProduct, newBrand) {
+    product = newProduct || '';
+    brand = newBrand || '';
+    const known = Boolean(product || brand);
+    productLine.textContent = brand ? 'Виробник: ' + brand + ', ' + category.value : 'Товар: ' + product;
+    productLine.hidden = !known;
+    category.closest('.field').hidden = known;
+    intro.textContent = known
+      ? 'Вкажіть розмір, якщо знаєте. Запит скопіюється, лишиться вставити його в чат.'
+      : introText;
+  }
+
+  function openPrice() {
+    setExample();
+    dialog.showModal();
+    // Поле категорії сховане: фокус на заголовок, щоб на телефоні не вискакувала клавіатура
+    if (product || brand) priceTitle.focus();
+    else category.focus();
+  }
+  priceTitle.tabIndex = -1;
 
   document.addEventListener('click', (e) => {
     const trigger = e.target.closest('[data-price]');
@@ -139,37 +244,85 @@ const SITE = {
     const preset = trigger.dataset.price || document.body.dataset.category;
     if (preset) category.value = preset;
     else category.selectedIndex = 0;
-    setProduct(trigger.dataset.product);
+    setSubject(trigger.dataset.product, trigger.dataset.brand);
     hint.textContent = '';
+    if (modelDialog && modelDialog.open) modelDialog.close();
     if (typeof dialog.showModal === 'function') {
-      dialog.showModal();
-      category.focus();
+      openPrice();
     } else {
       window.location.href = tel; // дуже старий браузер: просто дзвінок
     }
   });
 
-  // Обрали іншу категорію: назва товару з картки вже не підходить
-  category.addEventListener('change', () => setProduct(''));
-
-  dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
-
   // Посилання на сторінку з #price одразу відкриває віконце
-  if (location.hash === '#price' && typeof dialog.showModal === 'function') {
-    dialog.showModal();
-    category.focus();
-  }
+  if (location.hash === '#price' && typeof dialog.showModal === 'function') openPrice();
 
-  // Клік поза віконцем (по затемненню) закриває його
-  dialog.addEventListener('click', (e) => {
-    if (e.target !== dialog) return;
-    const r = dialog.getBoundingClientRect();
-    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    if (!inside) dialog.close();
+  // Віконце закриває хрестик або клік поза ним (по затемненню)
+  document.querySelectorAll('dialog').forEach((d) => {
+    d.querySelector('[data-close]').addEventListener('click', () => d.close());
+    d.addEventListener('click', (e) => {
+      if (e.target !== d) return;
+      const r = d.getBoundingClientRect();
+      const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside) d.close();
+    });
   });
 
+  /* ---------- Віконце моделі: більше фото, перемикач виконань, характеристики ---------- */
+  if (modelDialog) {
+    const photoBox = document.getElementById('model-photo');
+    const title = document.getElementById('model-title');
+    const switcher = document.getElementById('model-variants');
+    const infoList = document.getElementById('model-info');
+    const price = document.getElementById('model-price');
+
+    const showModel = (v) => {
+      photoBox.replaceChildren(picture(v.big || v.photo));
+      title.textContent = v.name.replace('модель ', 'модель\u00a0'); // номер не відривається від слова
+      price.dataset.product = v.name;
+      infoList.replaceChildren(...shop.info[v.info].map(([label, lines]) => {
+        const row = document.createElement('div');
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = label;
+        dd.append(...lines.map((line) => {
+          const span = document.createElement('span');
+          span.textContent = line;
+          return span;
+        }));
+        row.append(dt, dd);
+        return row;
+      }));
+      [...switcher.children].forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === v.label)));
+    };
+
+    document.addEventListener('click', (e) => {
+      const opener = e.target.closest('[data-model]');
+      if (!opener) return;
+      const card = opener.closest('.product');
+      const variants = variantsOf(card);
+      switcher.hidden = variants.length < 2;
+      modelDialog.classList.toggle('dialog--variants', variants.length > 1);
+      switcher.replaceChildren(...(variants.length < 2 ? [] : variants.map((v) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter';
+        btn.textContent = v.label;
+        btn.addEventListener('click', () => showModel(v));
+        return btn;
+      })));
+      price.dataset.price = card.querySelector('[data-price]').dataset.price;
+      showModel(variants[shown.get(card) || 0]);
+      modelDialog.showModal();
+      modelDialog.scrollTop = 0;
+      document.getElementById('model-scroll').scrollTop = 0; // на телефоні прокручується лише середина віконця
+    });
+  }
+
   function buildMessage() {
-    let text = 'Добрий день! Цікавить ціна: ' + category.value + (product ? ', ' + product : '') + '.';
+    let text = brand
+      ? 'Добрий день! Цікавлять ' + category.value + ' ' + brand + '. Які моделі є?'
+      : 'Добрий день! Цікавить ціна: ' + category.value + (product ? ', ' + product : '') + '.';
     const extra = details.value.trim();
     if (extra) text += ' Розмір або побажання: ' + extra;
     return text;
