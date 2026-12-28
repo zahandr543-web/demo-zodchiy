@@ -11,7 +11,7 @@
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/montserrat-cyrillic.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/golos-text-cyrillic.woff2" crossorigin>
   <link rel="preload" as="image" href="assets/hero-door.webp">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -187,7 +187,7 @@
       </div>
     </section>
 
-    <!-- Двері наших виробників: картки такі самі, як на сторінках категорій -->
+    <!-- Двері наших виробників: картки записує data/build.py із data/models.csv, список моделей у HOME -->
     <section class="section models" aria-labelledby="models-title">
       <div class="container">
         <div class="models__head">
@@ -195,40 +195,42 @@
           <p class="models__all">Усі двері: <a href="vhidni-dveri.html">вхідні</a>, <a href="mizhkimnatni-dveri.html">міжкімнатні</a></p>
         </div>
         <p class="shop__note">Приклади моделей. Наявність і ціну уточнимо у Viber або телефоном.</p>
+        <!-- МОДЕЛІ: початок -->
         <ul class="shop__grid">
           <li class="product">
-            <div class="product__frame"><img src="assets/vhidni-polutorni.webp" width="797" height="1129" loading="lazy" alt="Полуторні вхідні двері під темне дерево з вузькою скляною вставкою"></div>
+            <a class="product__frame" href="bulat.html"><img src="assets/models/bulat/705.webp" width="344" height="760" loading="lazy" alt="Темно-сірі вхідні двері з вузьким вертикальним склом"></a>
             <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">Bastion</span> Еталон</h3>
-              <ul class="product__facts"><li>Для будинку</li><li>Полуторні, зі склом</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="Bastion Еталон" aria-label="Дізнатися ціну: Bastion Еталон">Дізнатися ціну</button>
+              <h3 class="product__title"><a href="bulat.html"><span class="product__brand">Булат</span> Модель 705</a></h3>
+              <ul class="product__facts"><li>Для будинку</li><li>Зі склопакетом</li></ul>
+              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="Булат, модель 705" aria-label="Дізнатися ціну: Булат, модель 705">Дізнатися ціну</button>
             </div>
           </li>
           <li class="product">
-            <div class="product__frame"><img src="assets/model-darumi-vela.webp" width="353" height="760" loading="lazy" alt="Міжкімнатні двері під натуральний дуб із шістьма вузькими скляними смугами"></div>
+            <a class="product__frame" href="bulat.html"><img src="assets/models/bulat/706.webp" width="477" height="760" loading="lazy" alt="Полуторні вхідні двері під темний дуб із двома вузькими вертикальними стеклами"></a>
             <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">Darumi</span> VELA</h3>
-              <ul class="product__facts"><li>Зі склом</li><li>Дуб натуральний</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="міжкімнатні двері" data-product="Darumi VELA" aria-label="Дізнатися ціну: Darumi VELA">Дізнатися ціну</button>
+              <h3 class="product__title"><a href="bulat.html"><span class="product__brand">Булат</span> Модель 706</a></h3>
+              <ul class="product__facts"><li>Для будинку</li><li>Полуторні</li><li>Два склопакети</li></ul>
+              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="Булат, модель 706" aria-label="Дізнатися ціну: Булат, модель 706">Дізнатися ціну</button>
             </div>
           </li>
           <li class="product">
-            <div class="product__frame"><img src="assets/model-magda-926-1.webp" width="384" height="760" loading="lazy" alt="Сірі вхідні двері з дерев&#x27;яним малюнком, вузьким склом і довгою ручкою"></div>
+            <a class="product__frame" href="art-door.html"><img src="assets/models/art-door/RTR-02.webp" width="231" height="500" loading="lazy" alt="Сірі міжкімнатні двері, верхня частина з вісьмома скляними квадратами"></a>
             <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">MAGDA</span> Модель №926.1</h3>
-              <ul class="product__facts"><li>Для будинку</li><li>Зі склом</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="вхідні двері" data-product="MAGDA Модель №926.1" aria-label="Дізнатися ціну: MAGDA Модель №926.1">Дізнатися ціну</button>
+              <h3 class="product__title"><a href="art-door.html"><span class="product__brand">Art Door</span> RTR-02</a></h3>
+              <ul class="product__facts"><li>Зі склом</li><li>13 кольорів</li></ul>
+              <button class="btn btn--outline product__btn" type="button" data-price="міжкімнатні двері" data-product="Art Door RTR-02, зі склом" aria-label="Дізнатися ціну: Art Door RTR-02, зі склом">Дізнатися ціну</button>
             </div>
           </li>
           <li class="product">
-            <div class="product__frame"><img src="assets/model-artdoor-rtr-02.webp" width="231" height="500" loading="lazy" alt="Сірі міжкімнатні двері, верхня частина з вісьмома скляними квадратами"></div>
+            <a class="product__frame" href="art-door.html"><img src="assets/models/art-door/PREMIO-05.webp" width="462" height="1000" loading="lazy" alt="Сірі міжкімнатні двері під дерево з вертикальною вставкою з темного скла посередині"></a>
             <div class="product__body">
-              <h3 class="product__title"><span class="product__brand">Art Door</span> RTR-02</h3>
-              <ul class="product__facts"><li>Зі склом</li></ul>
-              <button class="btn btn--outline product__btn" type="button" data-price="міжкімнатні двері" data-product="Art Door RTR-02" aria-label="Дізнатися ціну: Art Door RTR-02">Дізнатися ціну</button>
+              <h3 class="product__title"><a href="art-door.html"><span class="product__brand">Art Door</span> PREMIO 05</a></h3>
+              <ul class="product__facts"><li>Скляні вставки</li><li>6 кольорів</li></ul>
+              <button class="btn btn--outline product__btn" type="button" data-price="міжкімнатні двері" data-product="Art Door PREMIO 05, скляні вставки" aria-label="Дізнатися ціну: Art Door PREMIO 05, скляні вставки">Дізнатися ціну</button>
             </div>
           </li>
         </ul>
+        <!-- МОДЕЛІ: кінець -->
       </div>
     </section>
 
@@ -302,30 +304,30 @@
     <section class="section brands" aria-labelledby="brands-title">
       <div class="container">
         <h2 class="section__title" id="brands-title">Виробники</h2>
-        <!-- Щоб поставити логотип, замініть <span class="brand__name">…</span>
-             на <img class="brand__logo" src="assets/…" alt="Назва">. Розмір плитки не зміниться. -->
+        <!-- ВИРОБНИКИ: початок -->
         <div class="brands__group">
           <h3 class="brands__subtitle">Вхідні двері</h3>
           <ul class="brands__row">
-            <li class="brand"><span class="brand__name">Булат</span></li>
-            <li class="brand"><span class="brand__name">Bastion</span></li>
-            <li class="brand"><span class="brand__name">ABWEHR</span></li>
-            <li class="brand"><span class="brand__name">MAGDA</span></li>
+            <li><a class="brand brand--ask" href="bulat.html"><span class="brand__name">Булат</span> <span class="brand__note">Дивитися моделі</span></a></li>
+            <li><button class="brand brand--ask" type="button" data-price="вхідні двері" data-brand="Bastion"><span class="brand__name">Bastion</span> <span class="brand__note">Запитати моделі</span></button></li>
+            <li><button class="brand brand--ask" type="button" data-price="вхідні двері" data-brand="ABWEHR"><span class="brand__name">ABWEHR</span> <span class="brand__note">Запитати моделі</span></button></li>
+            <li><button class="brand brand--ask" type="button" data-price="вхідні двері" data-brand="MAGDA"><span class="brand__name">MAGDA</span> <span class="brand__note">Запитати моделі</span></button></li>
           </ul>
         </div>
         <div class="brands__group">
           <h3 class="brands__subtitle">Міжкімнатні двері</h3>
           <ul class="brands__row">
-            <li class="brand"><span class="brand__name">Art Door</span></li>
-            <li class="brand"><span class="brand__name">Maxi Двері</span></li>
-            <li class="brand"><span class="brand__name">Korfad</span></li>
-            <li class="brand"><span class="brand__name">Leador</span></li>
-            <li class="brand"><span class="brand__name">Darumi</span></li>
-            <li class="brand"><span class="brand__name">Brama</span></li>
-            <li class="brand"><span class="brand__name">Zahid Doors</span></li>
-            <li class="brand"><span class="brand__name">DRUID</span></li>
+            <li><a class="brand brand--ask" href="art-door.html"><span class="brand__name">Art Door</span> <span class="brand__note">Дивитися моделі</span></a></li>
+            <li><button class="brand brand--ask" type="button" data-price="міжкімнатні двері" data-brand="Maxi Двері"><span class="brand__name">Maxi Двері</span> <span class="brand__note">Запитати моделі</span></button></li>
+            <li><button class="brand brand--ask" type="button" data-price="міжкімнатні двері" data-brand="Korfad"><span class="brand__name">Korfad</span> <span class="brand__note">Запитати моделі</span></button></li>
+            <li><button class="brand brand--ask" type="button" data-price="міжкімнатні двері" data-brand="Leador"><span class="brand__name">Leador</span> <span class="brand__note">Запитати моделі</span></button></li>
+            <li><button class="brand brand--ask" type="button" data-price="міжкімнатні двері" data-brand="Darumi"><span class="brand__name">Darumi</span> <span class="brand__note">Запитати моделі</span></button></li>
+            <li><button class="brand brand--ask" type="button" data-price="міжкімнатні двері" data-brand="Brama"><span class="brand__name">Brama</span> <span class="brand__note">Запитати моделі</span></button></li>
+            <li><button class="brand brand--ask" type="button" data-price="міжкімнатні двері" data-brand="Zahid Doors"><span class="brand__name">Zahid Doors</span> <span class="brand__note">Запитати моделі</span></button></li>
+            <li><button class="brand brand--ask" type="button" data-price="міжкімнатні двері" data-brand="DRUID"><span class="brand__name">DRUID</span> <span class="brand__note">Запитати моделі</span></button></li>
           </ul>
         </div>
+        <!-- ВИРОБНИКИ: кінець -->
       </div>
     </section>
 
@@ -455,6 +457,6 @@
     </div>
   </dialog>
 
-  <script src="script.js?v=10" defer></script>
+  <script src="script.js?v=11" defer></script>
 </body>
 </html>

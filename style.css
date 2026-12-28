@@ -616,6 +616,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .product__body { display: flex; flex-direction: column; flex: 1; gap: 10px; padding: 14px 16px 16px; }
 .product__title { font-size: 17px; font-weight: 700; line-height: 1.25; }
 .product__title .nowrap { white-space: nowrap; }
+.product__title a { display: block; color: inherit; text-decoration: none; }
+.product__title a:hover { text-decoration: underline; }
+a.product__frame { display: block; }
 .product__brand { display: block; margin-bottom: 2px; color: var(--text); font-size: 14px; font-weight: 600; }
 .product__facts { display: flex; flex-wrap: wrap; gap: 6px; }
 .product__facts li {
@@ -850,9 +853,10 @@ a.maker .maker__name { color: var(--burgundy); }
   object-fit: contain;
 }
 
-/* Серії під замовлення: та сама плитка, але кнопка */
+/* Плитка, яка натискається: посилання або кнопка. На головній під назвою є підпис */
 .brands__note { margin: 6px 0 0; color: var(--muted); }
-.brand--ask { width: 100%; cursor: pointer; transition: border-color .15s; }
+.brand--ask { flex-direction: column; gap: 2px; width: 100%; text-decoration: none; cursor: pointer; transition: border-color .15s; }
+.brand__note { color: var(--burgundy); font-family: var(--font-body); font-size: 14px; font-weight: 600; line-height: 1.2; }
 .brand--ask:hover { border-color: var(--burgundy); }
 .brand--ask:hover .brand__name { color: var(--burgundy); }
 
@@ -1011,26 +1015,26 @@ a.maker .maker__name { color: var(--burgundy); }
 .dialog__phone { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
 .dialog__phone a { font-weight: 600; white-space: nowrap; }
 
-/* Віконце моделі: фото зліва, дані справа */
+/* Віконце моделі: фото зліва, дані справа. Прокручуються лише дані, «Дізнатися ціну» завжди внизу */
 .dialog--model { width: min(860px, calc(100% - 32px)); }
-.model { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 28px; }
+.dialog--model[open] { display: flex; overflow: hidden; }
+.model { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 28px; width: 100%; min-height: 0; }
 .model__scroll { display: contents; }
 .model__media { grid-column: 1; grid-row: 1 / -1; align-self: center; }
-.model__info { grid-column: 2; grid-row: 2; }
-.model__price { grid-column: 2; grid-row: 3; width: 100%; }
-.model__photo { position: relative; min-height: 200px; }
-/* Не більше за справжній розмір файлу: маленькі фото не розмиваються */
-.model__photo img { width: auto; max-width: 100%; height: auto; max-height: min(500px, calc(100vh - 110px)); margin: 0 auto; }
-.model__note { margin: 10px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
-/* Кілька виконань: дані від верху, щоб перемикач не стрибав */
-.dialog--variants .model { grid-template-rows: auto auto 1fr; }
 .dialog--variants .model__media { align-self: start; }
-.dialog--variants .model__info { grid-row: 1; }
-.dialog--variants .model__price { grid-row: 2; }
+.model__info { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-height: 0; }
+.model__info > * { flex: none; }
+.model__price { grid-column: 2; grid-row: 2; width: 100%; }
+/* Фото всіх виконань одне на одному. Розмір відомий до завантаження і не більший за файл: маленькі фото не розмиваються */
+.model__photo { --photo-h: min(500px, calc(100vh - 140px)); position: relative; display: grid; justify-items: center; align-items: start; min-height: 200px; }
+.model__photo > * { grid-area: 1 / 1; }
+.model__photo > .is-off { visibility: hidden; }
+.model__photo img { width: min(100%, calc(var(--w) * 1px), calc(var(--photo-h) * var(--w) / var(--h))); height: auto; }
+.model__note { margin: 10px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
 .model__variants { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .model__variants[hidden] { display: none; }
 .model__variants .filter { font-size: 14px; }
-.model__list { margin: 18px 0 22px; }
+.model__info > .model__list { flex: 0 1 var(--hold, auto); min-height: 0; margin: 18px 0 22px; overflow-y: auto; }
 .model__list > div { padding: 12px 0; border-bottom: 1px solid var(--beige); }
 .model__list > div:first-child { border-top: 1px solid var(--beige); }
 .model__list dt { color: var(--muted); font-size: 14px; }
@@ -1253,6 +1257,7 @@ a.maker .maker__name { color: var(--burgundy); }
   .brands__row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
   .brand { --brand-h: 60px; padding: 6px 10px; }
   .brand__name { font-size: 15px; }
+  .brand__note { font-size: 13px; }
 
   .contacts__actions .btn { flex: 1 1 100%; }
   .contacts__map, .contacts__map iframe { min-height: 300px; }
@@ -1283,12 +1288,12 @@ a.maker .maker__name { color: var(--burgundy); }
 
 /* Віконце моделі на телефоні: прокручується середина, хрестик і «Дізнатися ціну» завжди на місці */
 @media (max-width: 767px), (max-height: 560px) {
-  .dialog--model[open] { display: flex; overflow: hidden; }
-  .dialog--model .model { display: flex; flex-direction: column; gap: 12px; width: 100%; min-height: 0; padding: 48px 20px 16px; }
+  .dialog--model .model { display: flex; flex-direction: column; gap: 12px; padding: 48px 20px 16px; }
   .model__scroll { display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .model__media { margin-bottom: 14px; }
-  .model__photo img { max-height: 46vh; }
-  .model__list { margin: 12px 0 0; }
+  .model__photo { --photo-h: 46vh; }
+  .model__info { display: block; }
+  .model__info > .model__list { min-height: var(--hold, 0); margin: 12px 0 0; overflow: visible; }
   .model__price { flex: none; }
 }
 

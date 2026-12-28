@@ -108,7 +108,8 @@ const SITE = {
   const shop = shopJson ? JSON.parse(shopJson.textContent) : null;
   const index = new Map([...products].map((card, i) => [card, i])); // картка: її номер у shop.cards
   const byNumber = shop && shop.order ? shop.order.map((i) => products[i]) : [...products];
-  const shown = new Map(); // картка: яке виконання на ній зараз
+  const startOf = (card) => (shop && shop.start ? shop.start[index.get(card)] : 0); // виконання, з якого картка починається без фільтра
+  const shown = new Map([...products].map((card) => [card, startOf(card)])); // картка: яке виконання на ній зараз
   let order = [...products]; // порядок на сторінці. Без фільтра колекції йдуть упереміш, із фільтром за номером
   let kind = '';     // порожній: показати всі
   let limit = first; // скільки карток видно зараз
@@ -130,7 +131,7 @@ const SITE = {
 
   // Картка показує те виконання, яке підходить під фільтр
   function showVariant(card, variant) {
-    if ((shown.get(card) || 0) === variant) return;
+    if (shown.get(card) === variant) return;
     shown.set(card, variant);
     const v = variantsOf(card)[variant];
     const zoom = card.querySelector('[data-model]');
@@ -143,8 +144,9 @@ const SITE = {
 
   function showProducts() {
     const picked = series ? series.value : '';
+    const plain = kind === '' && picked === '';
     if (shop && shop.order) {
-      const next = kind === '' && picked === '' ? [...products] : byNumber;
+      const next = plain ? [...products] : byNumber;
       if (next.some((card, i) => card !== order[i])) {
         order = next;
         order[0].parentElement.append(...order);
@@ -152,7 +154,7 @@ const SITE = {
     }
     let found = 0;
     order.forEach((card) => {
-      const variant = variantsOf(card).findIndex((v) => (kind === '' || v.kind === kind)
+      const variant = plain ? startOf(card) : variantsOf(card).findIndex((v) => (kind === '' || v.kind === kind)
         && (picked === '' || v.series.includes(picked)));
       const fits = variant !== -1;
       if (fits) found += 1;
@@ -275,9 +277,13 @@ const SITE = {
     const switcher = document.getElementById('model-variants');
     const infoList = document.getElementById('model-info');
     const price = document.getElementById('model-price');
+    let variants = []; // виконання відкритої моделі
+    let current = null;
+    let heldWidth = 0;
 
     const showModel = (v) => {
-      photoBox.replaceChildren(picture(v.big || v.photo));
+      current = v;
+      variants.forEach((x, i) => photoBox.children[i].classList.toggle('is-off', x !== v));
       title.textContent = v.name.replace('модель ', 'модель\u00a0'); // номер не відривається від слова
       price.dataset.product = v.name;
       infoList.replaceChildren(...shop.info[v.info].map(([label, lines]) => {
@@ -296,11 +302,38 @@ const SITE = {
       [...switcher.children].forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === v.label)));
     };
 
+    // Усі фото моделі лежать одне на одному, видно лише вибране: завантажуються одразу, і місце під ними не змінюється
+    const stackPhotos = () => photoBox.replaceChildren(...variants.map((v) => {
+      const photo = v.big || v.photo;
+      const el = picture(photo);
+      if (photo) {
+        el.style.setProperty('--w', photo[1]);
+        el.style.setProperty('--h', photo[2]);
+      }
+      return el;
+    }));
+
+    // Назва й дані одразу займають стільки місця, скільки треба найдовшому виконанню, щоб текст не стрибав
+    const holdText = () => {
+      heldWidth = window.innerWidth;
+      title.style.minHeight = '';
+      infoList.style.removeProperty('--hold');
+      if (variants.length < 2) return;
+      const now = current;
+      const heights = variants.map((v) => { showModel(v); return [Math.ceil(title.getBoundingClientRect().height), infoList.scrollHeight]; });
+      title.style.minHeight = Math.max(...heights.map((h) => h[0])) + 'px';
+      infoList.style.setProperty('--hold', Math.max(...heights.map((h) => h[1])) + 1 + 'px');
+      showModel(now);
+    };
+    window.addEventListener('resize', () => {
+      if (modelDialog.open && window.innerWidth !== heldWidth) holdText();
+    });
+
     document.addEventListener('click', (e) => {
       const opener = e.target.closest('[data-model]');
       if (!opener) return;
       const card = opener.closest('.product');
-      const variants = variantsOf(card);
+      variants = variantsOf(card);
       switcher.hidden = variants.length < 2;
       modelDialog.classList.toggle('dialog--variants', variants.length > 1);
       switcher.replaceChildren(...(variants.length < 2 ? [] : variants.map((v) => {
@@ -312,9 +345,11 @@ const SITE = {
         return btn;
       })));
       price.dataset.price = card.querySelector('[data-price]').dataset.price;
-      showModel(variants[shown.get(card) || 0]);
+      stackPhotos();
+      showModel(variants[shown.get(card)]);
       modelDialog.showModal();
-      modelDialog.scrollTop = 0;
+      holdText();
+      infoList.scrollTop = 0;
       document.getElementById('model-scroll').scrollTop = 0; // на телефоні прокручується лише середина віконця
     });
   }
