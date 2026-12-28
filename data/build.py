@@ -3,6 +3,7 @@
 Запуск із папки сайту:  python data/build.py
 
 Що робить:
+- index.html: оновлює лише картки моделей (між позначками МОДЕЛІ) і плитки виробників (між позначками ВИРОБНИКИ);
 - vhidni-dveri.html, mizhkimnatni-dveri.html: оновлює лише плитки виробників (між позначками КАТАЛОГ);
 - bulat.html, art-door.html: створює сторінку виробника повністю, руками їх не правте.
 Кількість моделей на плитках і в лічильниках рахується сама.
@@ -37,7 +38,8 @@ PAGES = {  # виробники, чиї сторінки вже готові
         file="bulat.html",
         lead="Для будинку й для квартири.",
         series=("Серія", "Усі серії"),
-        mix=False,
+        first=[],
+        tile="",
         photo_note="",
         on_order=["Стандарт", "Гарант", "Тренд", "Альфа", "Смарт Електро", "Revolution", "Power"],
     ),
@@ -45,14 +47,18 @@ PAGES = {  # виробники, чиї сторінки вже готові
         file="art-door.html",
         lead="Глухі та зі склом.",
         series=("Колекція", "Усі колекції"),
-        mix=True,  # без фільтра перші картки показують усі колекції впереміш
+        first=["RTR-02", "M-102", "PREMIO 05", "CTD-212"],  # початок сторінки без фільтра, далі всі колекції впереміш
+        tile="RTR-02",  # фото на плитці виробника
         photo_note="Колір на фото може відрізнятися від вибраного",
         on_order=[],
     ),
 }
 
+HOME = [("Булат", "Модель 705"), ("Булат", "Модель 706"), ("Art Door", "RTR-02"), ("Art Door", "PREMIO 05")]  # картки на головній
+
 FIRST = 24  # скільки карток видно до «Показати ще»; для script.js передається через data-first
-START, END = "<!-- КАТАЛОГ: початок -->", "<!-- КАТАЛОГ: кінець -->"
+mark = lambda name: (f"<!-- {name}: початок -->", f"<!-- {name}: кінець -->")
+START, END = mark("КАТАЛОГ")
 ASK = "Наявність і ціну уточнимо у Viber або телефоном."
 
 esc = lambda s: html.escape(s, quote=True)
@@ -141,8 +147,9 @@ def tiles(cat, cards):
     out = ""
     for i, brand in enumerate(uniq(c[0]["виробник"] for c in cards)):
         own = [c for c in cards if c[0]["виробник"] == brand]
-        pic = photo(next((m for c in own for m in c if m["фото"]), own[0][0]), lazy=i >= 4)
         page = PAGES.get(brand)
+        with_photo = [m for c in own for m in c if m["фото"]] or own[0]
+        pic = photo(next((m for m in with_photo if page and m["назва"] == page["tile"]), with_photo[0]), lazy=i >= 4)
         if page: tag, note = f'a class="maker" href="{page["file"]}"', plural(len(own))
         else: tag, note = f'button class="maker maker--ask" type="button" data-price="{cat}" data-brand="{esc(brand)}"', "Запитати моделі"
         out += f'''          <li>
@@ -167,30 +174,80 @@ def tiles(cat, cards):
     {END}'''
 
 
+# ---------- Головна ----------
+
+def home_models(cards):
+    """Картки моделей із HOME. Фото й назва ведуть на каталог виробника."""
+    out, models = "", {(m["виробник"], m["назва"]): m for c in cards for m in c}
+    for key in HOME:
+        if not (m := models.get(key)): continue  # модель сховано
+        name, page = esc(model_name(m)), PAGES[m["виробник"]]["file"]
+        out += f'''          <li class="product">
+            <a class="product__frame" href="{page}">{photo(m, lazy=True)}</a>
+            <div class="product__body">
+              <h3 class="product__title"><a href="{page}"><span class="product__brand">{esc(m["виробник"])}</span> {esc(m["назва"])}</a></h3>
+              <ul class="product__facts">{facts([m])}</ul>
+              <button class="btn btn--outline product__btn" type="button" data-price="{m["категорія"]}" data-product="{name}" aria-label="Дізнатися ціну: {name}">Дізнатися ціну</button>
+            </div>
+          </li>
+'''
+    return f"        <ul class=\"shop__grid\">\n{out}        </ul>\n"
+
+
+def home_brands(cards):
+    """Плитки виробників: є сторінка, тоді посилання, немає, тоді віконце ціни."""
+    out = ""
+    for cat, (_, title) in CATEGORIES.items():
+        out += f'''        <div class="brands__group">
+          <h3 class="brands__subtitle">{title}</h3>
+          <ul class="brands__row">
+'''
+        for brand in uniq(c[0]["виробник"] for c in cards if c[0]["категорія"] == cat):
+            page = PAGES.get(brand)
+            if page: tag, note = f'a class="brand brand--ask" href="{page["file"]}"', "Дивитися моделі"
+            else: tag, note = f'button class="brand brand--ask" type="button" data-price="{cat}" data-brand="{esc(brand)}"', "Запитати моделі"
+            out += f'            <li><{tag}><span class="brand__name">{esc(brand)}</span> <span class="brand__note">{note}</span></{tag.split()[0]}></li>\n'
+        out += "          </ul>\n        </div>\n"
+    return out
+
+
 # ---------- Сторінка виробника ----------
 
-def mixed(cards):
-    """Перші FIRST карток: по одній з кожної колекції по колу. Решта: у порядку models.csv."""
+def start(card, first):
+    """Номер виконання, з якого картка починається без фільтра."""
+    return next((i for i, m in enumerate(card) if m["назва"] in first), 0)
+
+
+def mixed(cards, first):
+    """Перші FIRST карток: спершу моделі з first, далі по одній з кожної колекції по колу. Решта: у порядку models.csv."""
+    out = []
+    for name in first: out += [c for c in cards if any(m["назва"] == name for m in c) and not any(c is x for x in out)]
     queues = {}
-    for c in cards: queues.setdefault(c[0]["серія для фільтра"], []).append(c)
-    start = []
-    while len(start) < min(FIRST, len(cards)):
-        start += [q.pop(0) for q in queues.values() if q]
-    start = start[:FIRST]
-    return start + [c for c in cards if not any(c is s for s in start)]
+    for c in cards:
+        if not any(c is x for x in out): queues.setdefault(c[0]["серія для фільтра"], []).append(c)
+    while len(out) < min(FIRST, len(cards)):
+        out += [q.pop(0) for q in queues.values() if q]
+    out = out[:FIRST]
+    return out + [c for c in cards if not any(c is x for x in out)]
 
 
-def card_html(card, i):
-    m = card[0]  # спершу видно перше виконання
+def facts(card):
+    """Позначки на картці: характеристики, виконання, кількість кольорів."""
+    out = uniq([f for m in card for f in many(m["характеристики"])] + [cap(m["виконання"]) for m in card if m["виконання"]])
+    n = len(colors(card[0]))
+    if card[0]["колекція"] and n > 1: out.append(plural(n, "колір", "кольори", "кольорів"))
+    return "".join(f"<li>{esc(f)}</li>" for f in out)
+
+
+def card_html(card, i, first):
+    m = card[start(card, first)]
     name = esc(model_name(m))
-    facts = uniq([f for v in card for f in many(v["характеристики"])] + [cap(v["виконання"]) for v in card if v["виконання"]])
-    if m["колекція"] and len(colors(m)) > 1: facts.append(plural(len(colors(m)), "колір", "кольори", "кольорів"))
     group = f'<span class="product__brand">{esc(m["серія для фільтра"])}</span> ' if m["колекція"] else ""
     return f'''          <li class="product">
             <button class="product__frame product__zoom" type="button" data-model aria-label="Детальніше: {name}">{photo(m, lazy=i >= 4)}</button>
             <div class="product__body">
               <h3 class="product__title">{group}{card_title(card)}</h3>
-              <ul class="product__facts">{"".join(f"<li>{esc(f)}</li>" for f in facts)}</ul>
+              <ul class="product__facts">{facts(card)}</ul>
               <button class="btn btn--outline product__btn" type="button" data-price="{m["категорія"]}" data-product="{name}" aria-label="Дізнатися ціну: {name}">Дізнатися ціну</button>
             </div>
           </li>
@@ -215,17 +272,18 @@ def info(m, card):
     if any(" / " in s for s in shades): label += " (зовні / всередині)"
     elif c and len(shades) > 1: label, shades = f"{label} ({len(shades)})", [", ".join(shades)]
     if shades: rows.append([label, shades])
-    if c and c["скло"] and m["вид"] == "зі склом": rows.append(["Скло", [c["скло"]]])
     width = by_series(card, lambda v: many(v["ширина"]))
     if width: rows.append(["Ширина", width])
     rows += [[cap(k), many(c[k])] for k in ("розміри", "товщина полотна", "фурнітура") if c and c[k]]
+    if c and c["скло"] and m["вид"] == "зі склом": rows.append(["Скло", [c["скло"]]])  # останнім: під час перемикання інші рядки стоять на місці
     glue = lambda s: re.sub(r"(?<=\d) (?=см|мм)", "\u00a0", s)  # число не відривається від одиниці
     return [[label, [glue(x) for x in xs]] for label, xs in rows]
 
 
-def shop_data(cards, by_number):
+def shop_data(cards, by_number, first):
     """Дані для фільтра, перемикача й віконця. Однакові набори характеристик записані один раз.
-    order: порядок карток за номером, якщо на сторінці вони спершу йдуть упереміш."""
+    order: порядок карток за номером, якщо на сторінці вони спершу йдуть упереміш.
+    start: з якого виконання починається кожна картка без фільтра."""
     blocks, out = [], []
     for card in cards:
         variants = []
@@ -239,6 +297,7 @@ def shop_data(cards, by_number):
         out.append(variants)
     data = dict(info=blocks, cards=out)
     if by_number is not cards: data["order"] = [next(i for i, c in enumerate(cards) if c is n) for n in by_number]
+    if first: data["start"] = [start(c, first) for c in cards]
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return f'  <script type="application/json" id="shop-data">{text}</script>\n'
 
@@ -308,14 +367,14 @@ def brand_page(brand, cards):
     strip = re.search(r'    <section class="section strip".*?</section>\n', old, re.S).group(0)
     title = f"{cat_name} {brand}"
     by_number = cards
-    if p["mix"]: cards = mixed(cards)
+    if p["first"]: cards = mixed(cards, p["first"])
 
     top = re.sub(r"<title>.*?</title>", f"<title>{esc(title)} у Рівному: салон-магазин «Зодчий»</title>", top, count=1)
     top = re.sub(r'(<meta name="description" content=")[^"]*', lambda x: x.group(1) + esc(f"{title} у салоні «Зодчий» у Рівному: {plural(len(cards))}. Замір і встановлення."), top, count=1)
     top, bottom = (t.replace(f'href="{cat_file}" aria-current="page"', f'href="{cat_file}"') for t in (top, bottom))
-    for mark, extra in (('  <dialog class="dialog" id="price-dialog"', model_dialog(p["photo_note"])), ('  <script src="script.js', shop_data(cards, by_number))):
-        assert bottom.count(mark) == 1
-        bottom = bottom.replace(mark, extra + mark)
+    for place, extra in (('  <dialog class="dialog" id="price-dialog"', model_dialog(p["photo_note"])), ('  <script src="script.js', shop_data(cards, by_number, p["first"]))):
+        assert bottom.count(place) == 1
+        bottom = bottom.replace(place, extra + place)
 
     more = f'''        <p class="shop__more"><button class="btn btn--outline" id="more" type="button" data-first="{FIRST}" hidden>Показати ще</button></p>
 ''' if len(cards) > FIRST else ""
@@ -351,7 +410,7 @@ def brand_page(brand, cards):
       <div class="container">
         <h2 class="sr-only" id="shop-title">Моделі {esc(brand)}</h2>
 {filters(brand, by_number)}        <ul class="shop__grid">
-{"".join(card_html(c, i) for i, c in enumerate(cards))}        </ul>
+{"".join(card_html(c, i, p["first"]) for i, c in enumerate(cards))}        </ul>
 {more}      </div>
     </section>
 {order}
@@ -359,8 +418,18 @@ def brand_page(brand, cards):
     return top + '<main id="main">\n' + main + "  </main>" + bottom
 
 
+def put(file, name, new):
+    """Замінює у файлі все між позначками, самі позначки лишаються."""
+    path = ROOT / file
+    text, (a, b) = path.read_text(encoding="utf-8"), mark(name)
+    assert text.count(a) == text.count(b) == 1, f"{file}: немає позначок {name}"
+    path.write_text(text[:text.index(a)] + a + "\n" + new + "        " + text[text.index(b):], encoding="utf-8", newline="\n")
+
+
 def main():
     cards = load()
+    put("index.html", "МОДЕЛІ", home_models(cards))
+    put("index.html", "ВИРОБНИКИ", home_brands(cards))
     for cat, (file, _) in CATEGORIES.items():
         path = ROOT / file
         text = path.read_text(encoding="utf-8")
