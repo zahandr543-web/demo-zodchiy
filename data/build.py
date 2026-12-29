@@ -1,14 +1,14 @@
-"""Збирає каталог дверей із data/models.csv і data/collections.csv.
+"""Збирає каталог дверей із data/models.csv, data/collections.csv і data/brands.csv.
 
 Запуск із папки сайту:  python data/build.py
 
 Що робить:
 - index.html: оновлює лише картки моделей (між позначками МОДЕЛІ) і плитки виробників (між позначками ВИРОБНИКИ);
 - vhidni-dveri.html, mizhkimnatni-dveri.html: оновлює лише плитки виробників (між позначками КАТАЛОГ);
-- bulat.html, art-door.html: створює сторінку виробника повністю, руками їх не правте.
+- сторінки виробників із brands.csv (bulat.html, bastion.html та інші): створює повністю, руками їх не правте.
 Кількість моделей на плитках і в лічильниках рахується сама.
 
-Обидва файли: розділювач «;», кодування UTF-8. Кілька значень в одній клітинці розділяє « | ».
+Усі таблиці: розділювач «;», кодування UTF-8. Кілька значень в одній клітинці розділяє « | ».
 
 models.csv: один рядок = одне виконання моделі.
 - «показувати»: «ні» ховає рядок із сайту, дані лишаються. Порожньо або «так» = видно.
@@ -17,11 +17,16 @@ models.csv: один рядок = одне виконання моделі.
 - «назва картки»: лише якщо назва спільної картки не має складатися з назв через « / ».
 - «фото» для картки, «велике фото» для віконця (якщо порожнє, там те саме фото). Порожнє «фото» = «Фото додамо».
 - «опис фото»: якщо порожній, береться назва моделі.
+- «полотно» (глухі або зі склом) і «розміри» видно у віконці, порожнє не показується.
+- «сторінка моделі»: звідки взято дані. На сайті не показується.
 
 collections.csv: спільні дані колекції. «показувати» = «ні» ховає всю колекцію.
 Те, що вписано в models.csv у «кольори», важливіше за кольори колекції.
 
-Щоб відкрити сторінку ще одного виробника, додайте його в PAGES. Доки його там немає, на плитці стоїть «Запитати моделі».
+brands.csv: один рядок = сторінка виробника.
+- «сайт»: куди веде кнопка «Перейти на сайт виробника». Порожньо = кнопки немає.
+- «вступ»: коротке речення під заголовком сторінки, може бути порожнім.
+- «показувати» = «ні»: сторінки немає, на плитці стоїть «Запитати моделі».
 """
 import csv, html, json, re, struct
 from pathlib import Path
@@ -33,29 +38,25 @@ CATEGORIES = {  # категорія в models.csv: її сторінка і н�
     "міжкімнатні двері": ("mizhkimnatni-dveri.html", "Міжкімнатні двері"),
 }
 
-PAGES = {  # виробники, чиї сторінки вже готові
+DEFAULT = dict(series=("", ""), first=[], tile="", photo_note="", on_order=[], details=True)
+SPECIAL = {  # особливі налаштування сторінок, решта береться з brands.csv
     "Булат": dict(
-        file="bulat.html",
-        lead="Для будинку й для квартири.",
         series=("Серія", "Усі серії"),
-        first=[],
-        tile="",
-        photo_note="",
         on_order=["Стандарт", "Гарант", "Тренд", "Альфа", "Смарт Електро", "Revolution", "Power"],
+        details=False,
     ),
     "Art Door": dict(
-        file="art-door.html",
-        lead="Глухі та зі склом.",
         series=("Колекція", "Усі колекції"),
         first=["RTR-02", "M-102", "PREMIO 05", "CTD-212"],  # початок сторінки без фільтра, далі всі колекції впереміш
         tile="RTR-02",  # фото на плитці виробника
         photo_note="Колір на фото може відрізнятися від вибраного",
-        on_order=[],
+        details=False,
     ),
 }
 
 HOME = [("Булат", "Модель 705"), ("Булат", "Модель 706"), ("Art Door", "RTR-02"), ("Art Door", "PREMIO 05")]  # картки на головній
 
+FILTER_FROM = 10  # якщо карток менше, фільтра на сторінці немає
 FIRST = 24  # скільки карток видно до «Показати ще»; для script.js передається через data-first
 mark = lambda name: (f"<!-- {name}: початок -->", f"<!-- {name}: кінець -->")
 START, END = mark("КАТАЛОГ")
@@ -82,6 +83,13 @@ def read(name):
         assert r["показувати"].lower() in ("", "так", "ні"), f'{name}, рядок {i}: у «показувати» має бути «так» або «ні»'
         r["видно"] = r["показувати"].lower() != "ні"
     return rows
+
+
+PAGES = {  # виробники, у яких є своя сторінка
+    b["виробник"]: {**DEFAULT, "file": b["сторінка"], "site": b["сайт"], "lead": b["вступ"], **SPECIAL.get(b["виробник"], {})}
+    for b in read("brands.csv") if b["видно"]
+}
+assert all(not p["site"] or p["site"].startswith("https://") for p in PAGES.values()), "brands.csv: адреса сайту має починатися з https://"
 
 
 def load():
@@ -204,7 +212,8 @@ def home_brands(cards):
 '''
         for brand in uniq(c[0]["виробник"] for c in cards if c[0]["категорія"] == cat):
             page = PAGES.get(brand)
-            if page: tag, note = f'a class="brand brand--ask" href="{page["file"]}"', "Дивитися моделі"
+            own = [c for c in cards if c[0]["виробник"] == brand]
+            if page: tag, note = f'a class="brand brand--ask" href="{page["file"]}"', plural(len(own))
             else: tag, note = f'button class="brand brand--ask" type="button" data-price="{cat}" data-brand="{esc(brand)}"', "Запитати моделі"
             out += f'            <li><{tag}><span class="brand__name">{esc(brand)}</span> <span class="brand__note">{note}</span></{tag.split()[0]}></li>\n'
         out += "          </ul>\n        </div>\n"
@@ -234,6 +243,10 @@ def mixed(cards, first):
 def facts(card):
     """Позначки на картці: характеристики, виконання, кількість кольорів."""
     out = uniq([f for m in card for f in many(m["характеристики"])] + [cap(m["виконання"]) for m in card if m["виконання"]])
+    if PAGES[card[0]["виробник"]]["details"]:
+        m, shades = card[0], [s for s in colors(card[0]) if " / " not in s and ": " not in s]
+        out = uniq([cap(x) for x in (m["вид"], m["полотно"]) if x] + out)
+        if shades: out.append(shades[0] if len(shades) == 1 else plural(len(shades), "колір", "кольори", "кольорів"))
     n = len(colors(card[0]))
     if card[0]["колекція"] and n > 1: out.append(plural(n, "колір", "кольори", "кольорів"))
     return "".join(f"<li>{esc(f)}</li>" for f in out)
@@ -263,17 +276,22 @@ def by_series(card, value):
 
 def info(m, card):
     """Рядки віконця: [назва, [значення, ...]]. Чого в даних немає, того немає й у віконці."""
-    c, rows = m["колекція"], []
+    c, rows, details = m["колекція"], [], PAGES[m["виробник"]]["details"]
+    if details:
+        entrance = m["категорія"] == "вхідні двері"
+        if entrance and m["вид"]: rows.append(["Призначення", [cap(m["вид"])]])
+        if leaf := m["полотно"] or ("" if entrance else m["вид"]): rows.append(["Полотно", [cap(leaf)]])
     if c: rows.append(["Колекція", [c["колекція"]]])
     lines = uniq(s for v in card for s in many(v["серії"]))
     if lines: rows.append(["Серії" if len(lines) > 1 else "Серія", lines])
     shades = colors(m) if c else by_series(card, colors)
     label = "Кольори" if len(shades) > 1 else "Колір"
     if any(" / " in s for s in shades): label += " (зовні / всередині)"
-    elif c and len(shades) > 1: label, shades = f"{label} ({len(shades)})", [", ".join(shades)]
+    elif (c or details and not any(": " in s for s in shades)) and len(shades) > 1: label, shades = f"{label} ({len(shades)})", [", ".join(shades)]
     if shades: rows.append([label, shades])
     width = by_series(card, lambda v: many(v["ширина"]))
     if width: rows.append(["Ширина", width])
+    if m["розміри"]: rows.append(["Розміри", many(m["розміри"])])
     rows += [[cap(k), many(c[k])] for k in ("розміри", "товщина полотна", "фурнітура") if c and c[k]]
     if c and c["скло"] and m["вид"] == "зі склом": rows.append(["Скло", [c["скло"]]])  # останнім: під час перемикання інші рядки стоять на місці
     glue = lambda s: re.sub(r"(?<=\d) (?=см|мм)", "\u00a0", s)  # число не відривається від одиниці
@@ -304,6 +322,7 @@ def shop_data(cards, by_number, first):
 
 def filters(brand, cards):
     """Кнопки за видом і список серій або колекцій. Якщо вибирати немає з чого, фільтра немає."""
+    if len(cards) < FILTER_FROM: return ""
     models = [m for c in cards for m in c]
     kinds = uniq(m["вид"] for m in models if m["вид"])
     out = ""
@@ -330,6 +349,26 @@ def filters(brand, cards):
           <div class="filters" role="group" aria-label="Що показати">
 {out}          </div>
           <p class="shop__note" id="shop-status" role="status">{plural(len(cards))}</p>
+        </div>
+'''
+
+
+def site_block(brand, cat):
+    """Під картками: перехід на сайт виробника і Viber, куди надсилають назву моделі."""
+    site = PAGES[brand]["site"]
+    link = f'''          <div class="site-more__row">
+            <h2 class="strip__title">Більше моделей на сайті {esc(brand)}</h2>
+            <a class="btn btn--outline" href="{esc(site)}" target="_blank" rel="noopener">Перейти на сайт виробника<span class="sr-only"> {esc(brand)}, відкриється в новій вкладці</span></a>
+          </div>
+''' if site else ""
+    return f'''        <div class="site-more">
+{link}          <div class="site-more__row">
+            <p>Сподобалась модель? Надішліть нам її назву у Viber</p>
+            <button class="btn btn--primary" type="button" data-price="{cat}" data-brand="{esc(brand)}" data-ask-model>
+              <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+              Viber
+            </button>
+          </div>
         </div>
 '''
 
@@ -402,7 +441,7 @@ def brand_page(brand, cards):
       </nav>
       <div class="page-head">
         <h1 id="page-title">{esc(title)}</h1>
-        <p>{p["lead"]} {ASK}</p>
+        <p>{f'{p["lead"]} {ASK}'.strip()}</p>
       </div>
     </div>
 
@@ -411,7 +450,7 @@ def brand_page(brand, cards):
         <h2 class="sr-only" id="shop-title">Моделі {esc(brand)}</h2>
 {filters(brand, by_number)}        <ul class="shop__grid">
 {"".join(card_html(c, i, p["first"]) for i, c in enumerate(cards))}        </ul>
-{more}      </div>
+{more}{site_block(brand, cat)}      </div>
     </section>
 {order}
 {strip}'''
