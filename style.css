@@ -705,6 +705,13 @@ a.maker .maker__name { color: var(--burgundy); }
 .strip__box p { margin: 4px 0 0; }
 .strip__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
+/* Під картками виробника: перехід на його сайт і Viber */
+.site-more { margin-top: 32px; padding: 0 32px; border: 1px solid var(--beige); border-radius: var(--radius); }
+.site-more__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; padding: 22px 0; }
+.site-more__row + .site-more__row { border-top: 1px solid var(--beige); }
+.site-more__row p { margin: 0; }
+.site-more__row .btn { min-width: 280px; }
+
 /* Наші роботи: фото не ширші за свій справжній розмір */
 .done { padding-top: 0; }
 .done__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
@@ -1164,6 +1171,9 @@ a.maker .maker__name { color: var(--burgundy); }
   .filter--series { width: 100%; }
   .shop__more { margin-top: 16px; }
   .shop__more .btn { width: 100%; }
+  .site-more { margin-top: 20px; padding: 0 16px; }
+  .site-more__row { padding: 18px 0; }
+  .site-more__row .btn { width: 100%; }
   .makers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
   .maker__body { padding: 10px; }
   .maker__name { font-size: 16px; }

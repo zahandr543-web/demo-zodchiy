@@ -208,22 +208,30 @@ const SITE = {
   const modelDialog = document.getElementById('model-dialog'); // є лише на сторінці виробника
   let product = ''; // назва товару з картки
   let brand = '';   // виробник із плитки «Запитати моделі»
+  let askModel = false; // блок «Сподобалась модель?»: клієнт вписує назву моделі
   const sizeExample = details.placeholder;
+  const detailsLabel = details.closest('.field').querySelector('.field__label');
+  const detailsText = detailsLabel.innerHTML;
 
   function setExample() {
+    if (askModel) { details.placeholder = 'Назва з картки або сайту виробника'; return; }
     details.placeholder = category.value === 'міжкімнатні двері' ? 'Наприклад, 80x200' : sizeExample;
   }
   category.addEventListener('change', setExample);
 
   // Товар або виробник уже відомий: питати «Що цікавить» не треба
-  function setSubject(newProduct, newBrand) {
+  function setSubject(newProduct, newBrand, newAskModel) {
+    if (askModel !== Boolean(newAskModel)) details.value = ''; // назва моделі не потрапляє в поле розміру і навпаки
+    askModel = Boolean(newAskModel);
+    if (askModel) detailsLabel.textContent = 'Назва моделі';
+    else detailsLabel.innerHTML = detailsText;
     product = newProduct || '';
     brand = newBrand || '';
     const known = Boolean(product || brand);
     productLine.textContent = brand ? 'Виробник: ' + brand + ', ' + category.value : 'Товар: ' + product;
     productLine.hidden = !known;
     category.closest('.field').hidden = known;
-    intro.textContent = known
+    intro.textContent = askModel ? 'Впишіть назву моделі. Запит скопіюється, лишиться вставити його в чат.' : known
       ? 'Вкажіть розмір, якщо знаєте. Запит скопіюється, лишиться вставити його в чат.'
       : introText;
   }
@@ -246,7 +254,7 @@ const SITE = {
     const preset = trigger.dataset.price || document.body.dataset.category;
     if (preset) category.value = preset;
     else category.selectedIndex = 0;
-    setSubject(trigger.dataset.product, trigger.dataset.brand);
+    setSubject(trigger.dataset.product, trigger.dataset.brand, 'askModel' in trigger.dataset);
     hint.textContent = '';
     if (modelDialog && modelDialog.open) modelDialog.close();
     if (typeof dialog.showModal === 'function') {
@@ -359,6 +367,7 @@ const SITE = {
       ? 'Добрий день! Цікавлять ' + category.value + ' ' + brand + '. Які моделі є?'
       : 'Добрий день! Цікавить ціна: ' + category.value + (product ? ', ' + product : '') + '.';
     const extra = details.value.trim();
+    if (askModel && extra) return 'Добрий день! Сподобалась модель: ' + category.value + ' ' + brand + ', ' + extra + '. Яка ціна?';
     if (extra) text += ' Розмір або побажання: ' + extra;
     return text;
   }
