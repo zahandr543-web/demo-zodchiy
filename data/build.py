@@ -18,7 +18,8 @@ models.csv: один рядок = одне виконання моделі.
 - «фото» для картки, «велике фото» для віконця (якщо порожнє, там те саме фото). Порожнє «фото» = «Фото додамо».
 - «опис фото»: якщо порожній, береться назва моделі.
 - «полотно» (глухі або зі склом) і «розміри» видно у віконці, порожнє не показується.
-- «сторінка моделі»: звідки взято дані. На сайті не показується.
+- «кольори»: якщо їх понад 15, у віконці видно перші 6 і рядок «Інші кольори на сайті виробника».
+Звідки взято дані моделей, записано в materials/dzherela.csv: ця тека не публікується, для збірки таблиця не потрібна.
 
 collections.csv: спільні дані колекції. «показувати» = «ні» ховає всю колекцію.
 Те, що вписано в models.csv у «кольори», важливіше за кольори колекції.
@@ -57,6 +58,8 @@ SPECIAL = {  # особливі налаштування сторінок, ре�
 HOME = [("Булат", "Модель 705"), ("Булат", "Модель 706"), ("Art Door", "RTR-02"), ("Art Door", "PREMIO 05")]  # картки на головній
 
 FILTER_FROM = 10  # якщо карток менше, фільтра на сторінці немає
+MANY_COLORS, FEW_COLORS = 15, 6  # якщо кольорів більше ніж 15, у віконці видно перші 6 і рядок MORE_COLORS
+MORE_COLORS = "Інші кольори на сайті виробника"
 FIRST = 24  # скільки карток видно до «Показати ще»; для script.js передається через data-first
 mark = lambda name: (f"<!-- {name}: початок -->", f"<!-- {name}: кінець -->")
 START, END = mark("КАТАЛОГ")
@@ -274,6 +277,17 @@ def by_series(card, value):
     return [f'{m["серія для фільтра"]}: {x}' for m, xs in zip(card, lists) for x in xs]
 
 
+def few_colors(shades):
+    """Перші FEW_COLORS кольорів, якщо їх понад MANY_COLORS. «Група: колір, колір» рахується за кольорами, а не за рядками."""
+    groups = [(head + sep, names.split(", ")) for head, sep, names in (s.rpartition(": ") for s in shades)]
+    if sum(len(names) for _, names in groups) <= MANY_COLORS: return shades, []
+    out, left = [], FEW_COLORS
+    for head, names in groups:
+        if left > 0: out.append(head + ", ".join(names[:left]))
+        left -= len(names)
+    return out, [MORE_COLORS]
+
+
 def info(m, card):
     """Рядки віконця: [назва, [значення, ...]]. Чого в даних немає, того немає й у віконці."""
     c, rows, details = m["колекція"], [], PAGES[m["виробник"]]["details"]
@@ -286,9 +300,10 @@ def info(m, card):
     if lines: rows.append(["Серії" if len(lines) > 1 else "Серія", lines])
     shades = colors(m) if c else by_series(card, colors)
     label = "Кольори" if len(shades) > 1 else "Колір"
+    total, (shades, more) = len(shades), few_colors(shades)
     if any(" / " in s for s in shades): label += " (зовні / всередині)"
-    elif (c or details and not any(": " in s for s in shades)) and len(shades) > 1: label, shades = f"{label} ({len(shades)})", [", ".join(shades)]
-    if shades: rows.append([label, shades])
+    elif (c or details and not any(": " in s for s in shades)) and total > 1: label, shades = f"{label} ({total})", [", ".join(shades)]
+    if shades: rows.append([label, shades + more])
     width = by_series(card, lambda v: many(v["ширина"]))
     if width: rows.append(["Ширина", width])
     if m["розміри"]: rows.append(["Розміри", many(m["розміри"])])
@@ -354,7 +369,7 @@ def filters(brand, cards):
 
 
 def site_block(brand, cat):
-    """Під картками: перехід на сайт виробника і Viber, куди надсилають назву моделі."""
+    """Під картками: перехід на сайт виробника, Viber, куди надсилають назву моделі, і дзвінок."""
     site = PAGES[brand]["site"]
     link = f'''          <div class="site-more__row">
             <h2 class="strip__title">Більше моделей на сайті {esc(brand)}</h2>
@@ -364,10 +379,16 @@ def site_block(brand, cat):
     return f'''        <div class="site-more">
 {link}          <div class="site-more__row">
             <p>Сподобалась модель? Надішліть нам її назву у Viber</p>
-            <button class="btn btn--primary" type="button" data-price="{cat}" data-brand="{esc(brand)}" data-ask-model>
-              <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
-              Viber
-            </button>
+            <div class="strip__actions">
+              <button class="btn btn--primary" type="button" data-price="{cat}" data-brand="{esc(brand)}" data-ask-model>
+                <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
+                Viber
+              </button>
+              <a class="btn btn--outline" href="tel:+380969990919" data-bind="phone-href">
+                <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+                Подзвонити
+              </a>
+            </div>
           </div>
         </div>
 '''
@@ -402,8 +423,7 @@ def brand_page(brand, cards):
     cat_file, cat_name = CATEGORIES[cat]
     shell = (ROOT / cat_file).read_text(encoding="utf-8")
     top, rest = shell.split('<main id="main">\n', 1)
-    old, bottom = rest.split("  </main>", 1)
-    strip = re.search(r'    <section class="section strip".*?</section>\n', old, re.S).group(0)
+    bottom = rest.split("  </main>", 1)[1]
     title = f"{cat_name} {brand}"
     by_number = cards
     if p["first"]: cards = mixed(cards, p["first"])
@@ -452,8 +472,7 @@ def brand_page(brand, cards):
 {"".join(card_html(c, i, p["first"]) for i, c in enumerate(cards))}        </ul>
 {more}{site_block(brand, cat)}      </div>
     </section>
-{order}
-{strip}'''
+{order}'''
     return top + '<main id="main">\n' + main + "  </main>" + bottom
 
 
